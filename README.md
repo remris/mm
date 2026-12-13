@@ -20,10 +20,7 @@ Elo: K = 48 in den ersten 10 Spielen, danach 32. Startwert 900–1100 je nach Fo
 
 ## Einmalig einrichten
 
-1. **Abhängigkeiten installieren** (im Ordner `D:\MMBakcend`):
-   ```
-   npm install
-   ```
+1. Abhängigkeiten installiert Vercel beim Deployen selbst. Lokal nur nötig, wenn du den Server auf dem PC testen willst (`npm install`, dann `npm run dev`).
 2. **Auf GitHub hochladen** (neues privates Repository), dann in Vercel **Add New → Project** und das Repository importieren.
    Alternativ ohne GitHub: `npm i -g vercel`, dann `vercel` im Ordner ausführen.
 3. **Datenbank anlegen:** Im Vercel-Projekt **Storage → Create Database → Neon (Postgres)** und mit dem Projekt verbinden.
@@ -31,10 +28,7 @@ Elo: K = 48 in den ersten 10 Spielen, danach 32. Startwert 900–1100 je nach Fo
 4. **Umgebungsvariablen** in Vercel (Settings → Environment Variables):
    - `AUTH_SECRET` = lange Zufallszeichenkette (z. B. 48 Zeichen)
    - `ALLOW_DEV_LOGIN` = `true` (für die Tests vor Steam)
-5. **Tabellen anlegen:** `DATABASE_URL` aus Vercel in eine Datei `.env.local` kopieren, dann
-   ```
-   npm run db:setup
-   ```
+5. **Tabellen:** legt der Server beim ersten Aufruf selbst an. (`npm run db:setup` geht weiterhin, ist aber nicht nötig.)
 6. **Neu deployen** (Vercel → Deployments → Redeploy), damit die Variablen greifen.
 7. **Im Spiel eintragen:** die Vercel-Adresse (z. B. `https://mm-backend.vercel.app`) in
    `D:\ArcaneMerge\Assets\Resources\ArcaneMerge\backend_url.txt` schreiben. Leer = Wertung bleibt lokal.

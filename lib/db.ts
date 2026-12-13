@@ -1,0 +1,54 @@
+import { neon } from "@neondatabase/serverless";
+
+type Sql = ReturnType<typeof neon>;
+let conn: Sql | null = null;
+function db(): Sql {
+  if (!conn) {
+    const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    if (!url) throw new Error("DATABASE_URL fehlt (Vercel → Storage → Postgres verbinden).");
+    conn = neon(url);
+  }
+  return conn;
+}
+
+/** Tabellen anlegen, falls sie fehlen (einmal je Server-Start) – kein „npm run db:setup“ nötig. */
+const SCHEMA = [
+  `create table if not exists players (
+    id text primary key, name text not null, elo integer not null,
+    games integer not null default 0, wins integer not null default 0,
+    created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
+  `create table if not exists matches (
+    id text primary key, host_id text not null references players(id), guest_id text not null references players(id),
+    report_host text, report_guest text, status text not null default 'open', winner_id text,
+    elo_host_before integer, elo_guest_before integer, elo_host_after integer, elo_guest_after integer,
+    created_at timestamptz not null default now(), resolved_at timestamptz)`,
+  `create index if not exists matches_open_idx on matches (status, created_at)`,
+  `create index if not exists players_elo_idx on players (elo desc)`,
+];
+let ready: Promise<void> | null = null;
+function ensureSchema(): Promise<void> {
+  if (!ready) ready = (async () => { for (const s of SCHEMA) await db().query(s); })().catch(e => { ready = null; throw e; });
+  return ready;
+}
+
+/** SQL-Abfragen über HTTP (passt zu Vercel-Funktionen). Aufruf: await sql`select …`. Verbindung und Tabellen beim ersten Aufruf. */
+export const sql = (async (strings: TemplateStringsArray, ...values: unknown[]) => {
+  await ensureSchema();
+  return db()(strings, ...values);
+}) as unknown as Sql;
+
+export type Player = { id: string; name: string; elo: number; games: number; wins: number };
+
+export async function getPlayer(id: string): Promise<Player | null> {
+  const rows = (await sql`select id, name, elo, games, wins from players where id = ${id}`) as Player[];
+  return rows[0] ?? null;
+}
+
+/** Spieler anlegen (mit Startwertung) oder Namen aktualisieren. */
+export async function upsertPlayer(id: string, name: string, startElo: number): Promise<Player> {
+  const rows = (await sql`
+    insert into players (id, name, elo) values (${id}, ${name}, ${startElo})
+    on conflict (id) do update set name = excluded.name, updated_at = now()
+    returning id, name, elo, games, wins`) as Player[];
+  return rows[0];
+}
