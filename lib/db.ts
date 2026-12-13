@@ -4,8 +4,13 @@ type Sql = ReturnType<typeof neon>;
 let conn: Sql | null = null;
 function db(): Sql {
   if (!conn) {
-    const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-    if (!url) throw new Error("DATABASE_URL fehlt (Vercel → Storage → Postgres verbinden).");
+    // Neon über Vercel setzt je nach „Connection Name“ einen Präfix (z. B. STORAGE_DATABASE_URL) – jeden davon akzeptieren
+    const env = process.env;
+    const key = ["DATABASE_URL", "POSTGRES_URL"].find(k => env[k])
+      ?? Object.keys(env).find(k => k.endsWith("_DATABASE_URL") && env[k])
+      ?? Object.keys(env).find(k => k.endsWith("_POSTGRES_URL") && env[k]);
+    const url = key ? env[key] : undefined;
+    if (!url) throw new Error("DATABASE_URL fehlt (Vercel → Storage → Neon mit dem Projekt verbinden).");
     conn = neon(url);
   }
   return conn;
