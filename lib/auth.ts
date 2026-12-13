@@ -38,3 +38,11 @@ export function cleanName(n: unknown): string {
   const s = typeof n === "string" ? n : "";
   return s.replace(/[^\p{L}\p{N} _\-.]/gu, "").trim().slice(0, 24) || "Spieler";
 }
+
+/** Schnittstelle mit Fehlerausgabe: statt eines leeren 500ers kommt { error } als JSON (und ins Vercel-Log). */
+export function route(fn: (req: Request) => Promise<Response>) {
+  return async (req: Request): Promise<Response> => {
+    try { return await fn(req); }
+    catch (e) { console.error(e); return json({ error: e instanceof Error ? e.message : String(e) }, 500); }
+  };
+}

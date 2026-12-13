@@ -1,4 +1,4 @@
-import { json, playerFrom, unauthorized } from "@/lib/auth";
+import { route, json, playerFrom, unauthorized } from "@/lib/auth";
 import { getPlayer, sql } from "@/lib/db";
 import { rank } from "@/lib/elo";
 import { tryResolve } from "@/lib/resolve";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  * Ergebnis melden: { matchId, won }. Beide Spieler melden. Stimmen die Meldungen überein, wird gewertet;
  * widersprechen sie sich, verfällt das Duell. Fehlt eine Meldung, zählt nach 10 Minuten die vorhandene.
  */
-export async function POST(req: Request) {
+export const POST = route(async (req: Request) => {
   const me = playerFrom(req); if (!me) return unauthorized();
   const body = await req.json().catch(() => ({}));
   const matchId = typeof body.matchId === "string" ? body.matchId : "";
@@ -27,4 +27,4 @@ export async function POST(req: Request) {
   const status = await tryResolve(m);
   const p = await getPlayer(me);
   return json({ status, elo: p?.elo, games: p?.games, rank: p ? rank(p.elo) : null });
-}
+});

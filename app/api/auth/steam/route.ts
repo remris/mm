@@ -1,4 +1,4 @@
-import { issueToken, json, cleanName } from "@/lib/auth";
+import { route, issueToken, json, cleanName } from "@/lib/auth";
 import { upsertPlayer } from "@/lib/db";
 import { rank, startElo } from "@/lib/elo";
 
@@ -12,7 +12,7 @@ const IDENTITY = "mmbackend";
  * Steam-Anmeldung: Das Spiel holt mit GetAuthTicketForWebApi ein Ticket und schickt es hex-kodiert.
  * Der Server lässt es von Steam prüfen (AuthenticateUserTicket) – der Web-API-Schlüssel bleibt hier.
  */
-export async function POST(req: Request) {
+export const POST = route(async (req: Request) => {
   const key = process.env.STEAM_WEB_API_KEY, app = process.env.STEAM_APP_ID;
   if (!key || !app) return json({ error: "Steam ist noch nicht eingerichtet" }, 503);
   const body = await req.json().catch(() => ({}));
@@ -26,4 +26,4 @@ export async function POST(req: Request) {
   if (p.publisherbanned) return json({ error: "gesperrt" }, 403);
   const pl = await upsertPlayer(`steam:${p.steamid}`, cleanName(body.name), startElo(Number(body.progress)));
   return json({ token: issueToken(pl.id), playerId: pl.id, name: pl.name, elo: pl.elo, games: pl.games, rank: rank(pl.elo) });
-}
+});
