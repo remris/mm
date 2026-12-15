@@ -19,10 +19,11 @@ export const POST = route(async (req: Request) => {
   const m = rows[0]; if (!m) return json({ error: "Duell unbekannt" }, 404);
   if (m.host_id !== me && m.guest_id !== me) return json({ error: "nicht dein Duell" }, 403);
   const winner = body.won ? me : (m.host_id === me ? m.guest_id : m.host_id);
+  const close = typeof body.close === "number" && Number.isFinite(body.close) ? Math.min(1, Math.max(0, body.close)) : null;
   if (m.status === "open")
   {
-    if (m.host_id === me && m.report_host == null) { await sql`update matches set report_host = ${winner} where id = ${matchId}`; m.report_host = winner; }
-    if (m.guest_id === me && m.report_guest == null) { await sql`update matches set report_guest = ${winner} where id = ${matchId}`; m.report_guest = winner; }
+    if (m.host_id === me && m.report_host == null) { await sql`update matches set report_host = ${winner}, close_host = ${close} where id = ${matchId}`; m.report_host = winner; m.close_host = close; }
+    if (m.guest_id === me && m.report_guest == null) { await sql`update matches set report_guest = ${winner}, close_guest = ${close} where id = ${matchId}`; m.report_guest = winner; m.close_guest = close; }
   }
   const status = await tryResolve(m);
   const p = await getPlayer(me);

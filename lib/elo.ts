@@ -1,10 +1,17 @@
-/** Elo wie im Spiel (Meta.ApplyElo): K = 48 in den ersten 10 Spielen, danach 32. */
+/**
+ * Elo wie im Spiel (Meta.ApplyElo): K = 48 in den ersten 10 Spielen, danach 32.
+ * close (0–1) = wie knapp der Verlierer dran war (Anteil der Leben, die er dem Sieger genommen hat).
+ * Ergebnis-Wert: Sieg 1 − 0,25·close, Niederlage 0,25·close – eine knappe Niederlage gegen Stärkere bringt dann sogar Punkte,
+ * hohe Wertungen verlieren bei Niederlagen trotzdem (hohe Erwartung).
+ */
 export function expected(me: number, opp: number): number {
   return 1 / (1 + Math.pow(10, (opp - me) / 400));
 }
-export function next(me: number, opp: number, won: boolean, games: number): number {
+export function next(me: number, opp: number, won: boolean, games: number, close = 0): number {
   const k = games < 10 ? 48 : 32;
-  return Math.max(100, Math.round(me + k * ((won ? 1 : 0) - expected(me, opp))));
+  const c = Math.min(1, Math.max(0, Number.isFinite(close) ? close : 0));
+  const score = won ? 1 - 0.25 * c : 0.25 * c;
+  return Math.max(100, Math.round(me + k * (score - expected(me, opp))));
 }
 export function rank(elo: number): string {
   return elo < 900 ? "Bronze" : elo < 1100 ? "Silber" : elo < 1300 ? "Gold" : elo < 1500 ? "Platin" : "Meister";

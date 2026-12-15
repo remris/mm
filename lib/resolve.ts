@@ -3,7 +3,7 @@ import { next } from "./elo";
 
 type Match = {
   id: string; host_id: string; guest_id: string; report_host: string | null; report_guest: string | null;
-  status: string; created_at: string;
+  status: string; created_at: string; close_host: number | null; close_guest: number | null;
 };
 
 /** Frist: Meldet sich ein Spieler nicht innerhalb dieser Zeit, zählt die Meldung des anderen. */
@@ -41,7 +41,10 @@ export async function tryResolve(m: Match): Promise<"done" | "void" | "open"> {
   const h = ps.find(p => p.id === m.host_id), g = ps.find(p => p.id === m.guest_id);
   if (!h || !g) return "open";
   const hWon = winner === h.id;
-  const hNew = next(h.elo, g.elo, hWon, h.games), gNew = next(g.elo, h.elo, !hWon, g.games);
+  // Knappheit: bevorzugt die Angabe des Siegers (der Verlierer könnte sie schönen), sonst die des Verlierers
+  const cw = hWon ? m.close_host : m.close_guest, cl = hWon ? m.close_guest : m.close_host;
+  const close = Number(cw ?? cl ?? 0) || 0;
+  const hNew = next(h.elo, g.elo, hWon, h.games, close), gNew = next(g.elo, h.elo, !hWon, g.games, close);
   // nur einmal werten: Statuswechsel open → done ist die Sperre
   const upd = (await sql`
     update matches set status = 'done', winner_id = ${winner}, resolved_at = now(),

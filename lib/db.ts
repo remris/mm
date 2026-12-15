@@ -29,6 +29,16 @@ const SCHEMA = [
     created_at timestamptz not null default now(), resolved_at timestamptz)`,
   `create index if not exists matches_open_idx on matches (status, created_at)`,
   `create index if not exists players_elo_idx on players (elo desc)`,
+  // Knappheit des Duells (für die Wertung), nachträglich ergänzt
+  `alter table matches add column if not exists close_host real`,
+  `alter table matches add column if not exists close_guest real`,
+  // Online-Bestenliste für Endlos und Tägliche Herausforderung (jede Runde ein Eintrag, angezeigt wird die beste je Spieler)
+  `create table if not exists scores (
+    id bigserial primary key, player_id text not null references players(id), mode text not null, day text not null default '',
+    score integer not null, wave integer not null, kills integer not null, gold integer not null, bosses integer not null, curse integer not null,
+    seed text, perk text, version text, created_at timestamptz not null default now())`,
+  `create index if not exists scores_board_idx on scores (mode, day, score desc)`,
+  `create index if not exists scores_player_idx on scores (player_id, created_at desc)`,
 ];
 let ready: Promise<void> | null = null;
 function ensureSchema(): Promise<void> {

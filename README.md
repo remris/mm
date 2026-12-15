@@ -12,7 +12,9 @@ zwischen den Spielern; der Server speichert nur Spieler, Wertung und Ergebnisse.
 | `GET /api/me` | eigene Wertung |
 | `POST /api/match/create` | Host meldet ein gewertetes Duell an → `matchId` |
 | `POST /api/match/report` | beide melden `{ matchId, won }` |
-| `GET /api/leaderboard` | Bestenliste (Top 50) |
+| `GET /api/leaderboard` | Duell-Bestenliste (Top 50 nach Elo) |
+| `POST /api/scores` | Endlos-/Tages-Runde eintragen (Punkte rechnet der Server nach) |
+| `GET /api/scores?mode=endless` · `?mode=daily&day=tag-JJJJMMTT` | Online-Bestenliste (beste Runde je Spieler, Top 50) |
 
 Wertung: Stimmen beide Meldungen überein, wird gewertet. Widersprechen sie sich, zählt das Duell nicht.
 Meldet sich ein Spieler 10 Minuten lang nicht, zählt die Meldung des anderen (wer abhaut, verliert).
