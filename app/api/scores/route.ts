@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MODES = ["endless", "daily"] as const;
+const MODES = ["endless", "daily", "weekly", "gauntlet"] as const;   // weekly: Wochen-Endlos · gauntlet: Spießrutenlauf (wave = Siege)
 type Mode = typeof MODES[number];
 
 /** Punkte wie im Spiel (Meta.Score): Welle×150 + Welle²×5 + Kills×3 + Glimmer + Bosse×500, mal Fluch-Faktor. */
@@ -27,6 +27,15 @@ function dayOk(day: string): boolean {
   }
   return false;
 }
+
+/** Wochenschlüssel „woche-JJJJWW“ (ISO-Woche): diese oder letzte Woche. */
+function isoWeekKey(d: Date): string {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear(), w = Math.ceil(((t.getTime() - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7);
+  return `woche-${y}${String(w).padStart(2, "0")}`;
+}
+function weekOk(k: string): boolean { const n = Date.now(); return k === isoWeekKey(new Date(n)) || k === isoWeekKey(new Date(n - 7 * 86400000)); }
 
 /** Bestwert je Spieler, Top 50 – dazu der eigene Platz, wenn angemeldet. */
 async function board(mode: Mode, day: string, me: string | null) {
@@ -58,7 +67,7 @@ async function board(mode: Mode, day: string, me: string | null) {
 export const GET = route(async (req: Request) => {
   const u = new URL(req.url);
   const mode = (MODES as readonly string[]).includes(u.searchParams.get("mode") ?? "") ? (u.searchParams.get("mode") as Mode) : "endless";
-  const day = mode === "daily" ? str(u.searchParams.get("day"), 16) : "";
+  const day = mode === "daily" || mode === "weekly" ? str(u.searchParams.get("day"), 16) : "";
   let me: string | null = null; try { me = playerFrom(req); } catch { me = null; }
   return json(await board(mode, day, me));
 });
@@ -69,8 +78,9 @@ export const POST = route(async (req: Request) => {
   const b = await req.json().catch(() => ({}));
   const mode = (MODES as readonly string[]).includes(b.mode) ? (b.mode as Mode) : null;
   if (!mode) return json({ error: "mode ungültig" }, 400);
-  const day = mode === "daily" ? str(b.day, 16) : "";
+  const day = mode === "daily" || mode === "weekly" ? str(b.day, 16) : "";
   if (mode === "daily" && !dayOk(day)) return json({ error: "Tag ungültig" }, 400);
+  if (mode === "weekly" && !weekOk(day)) return json({ error: "Woche ungültig" }, 400);
   const wave = int(b.wave, 1, 2000), curse = int(b.curse, 0, 20);
   if (wave == null || curse == null) return json({ error: "Werte ungültig" }, 400);
   // grobe Plausibilität: keine absurden Werte im Verhältnis zur Welle

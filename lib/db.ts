@@ -39,6 +39,11 @@ const SCHEMA = [
     seed text, perk text, version text, created_at timestamptz not null default now())`,
   `create index if not exists scores_board_idx on scores (mode, day, score desc)`,
   `create index if not exists scores_player_idx on scores (player_id, created_at desc)`,
+  // Spießrutenlauf: Schatten (Stand eines Spielers am Ende einer Runde)
+  `create table if not exists ghosts (
+    id bigserial primary key, player_id text not null references players(id), round integer not null, rating integer not null,
+    data text not null, created_at timestamptz not null default now())`,
+  `create index if not exists ghosts_pick_idx on ghosts (round, rating, created_at desc)`,
 ];
 let ready: Promise<void> | null = null;
 function ensureSchema(): Promise<void> {
