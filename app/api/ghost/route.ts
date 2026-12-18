@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Spießrutenlauf: Schatten (Spielstand eines Spielers am Ende einer Runde) speichern und für andere auswählen. */
+/** Spießrutenlauf (Runde 1–18) und Duell gegen die KI (Runde 0): Schatten (Spielstand eines Spielers am Ende einer Runde) speichern und für andere auswählen. */
 const int = (v: unknown, lo: number, hi: number): number | null => {
   const n = typeof v === "number" ? Math.floor(v) : typeof v === "string" ? parseInt(v, 10) : NaN;
   return Number.isFinite(n) && n >= lo && n <= hi ? n : null;
@@ -13,7 +13,7 @@ const int = (v: unknown, lo: number, hi: number): number | null => {
 /** GET /api/ghost?round=3&rating=1000 → { data, name } eines passenden Schattens (gleiche Runde, ähnliche Wertung, nicht man selbst). */
 export const GET = route(async (req: Request) => {
   const u = new URL(req.url);
-  const round = int(u.searchParams.get("round"), 1, 18), rating = int(u.searchParams.get("rating"), 0, 10000) ?? 1000;
+  const round = int(u.searchParams.get("round"), 0, 18), rating = int(u.searchParams.get("rating"), 0, 10000) ?? 1000;
   if (round === null) return json({ error: "round fehlt" }, 400);
   let me: string | null = null; try { me = playerFrom(req); } catch { me = null; }
   const not = me ?? "";
@@ -32,7 +32,7 @@ export const GET = route(async (req: Request) => {
 export const POST = route(async (req: Request) => {
   const me = playerFrom(req); if (!me) return unauthorized();
   const b = await req.json().catch(() => ({}));
-  const round = int(b.round, 1, 18), rating = int(b.rating, 0, 10000);
+  const round = int(b.round, 0, 18), rating = int(b.rating, 0, 10000);
   const data = typeof b.data === "string" ? b.data.slice(0, 600) : "";
   if (round === null || rating === null || data.length < 5) return json({ error: "ungültig" }, 400);
   await sql`insert into ghosts (player_id, round, rating, data) values (${me}, ${round}, ${rating}, ${data})`;

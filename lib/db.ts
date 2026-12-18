@@ -44,6 +44,10 @@ const SCHEMA = [
     id bigserial primary key, player_id text not null references players(id), round integer not null, rating integer not null,
     data text not null, created_at timestamptz not null default now())`,
   `create index if not exists ghosts_pick_idx on ghosts (round, rating, created_at desc)`,
+  // Wertung aus KI-Duellen: Tagesgrenze je Spieler
+  `create table if not exists ai_elo (
+    player_id text not null references players(id), day text not null, gained integer not null default 0,
+    primary key (player_id, day))`,
 ];
 let ready: Promise<void> | null = null;
 function ensureSchema(): Promise<void> {
