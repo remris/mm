@@ -12,6 +12,8 @@ export const dynamic = "force-dynamic";
  * Höchstens +40 pro Tag aus KI-Duellen.
  */
 const WIN = [2, 4, 6], LOSS = [0, 1, 2], DAILY_CAP = 40;
+// TESTPHASE: KI-Siege geben richtig Elo (ohne Abschwächung, ohne Tagesgrenze). VOR LIVEGANG AUF false SETZEN!
+const TEST_BOOST = true, TEST_WIN = [10, 20, 30];
 
 export const POST = route(async (req: Request) => {
   const me = playerFrom(req); if (!me) return unauthorized();
@@ -23,7 +25,8 @@ export const POST = route(async (req: Request) => {
   const rows = (await sql`select gained from ai_elo where player_id = ${me} and day = ${day}`) as { gained: number }[];
   const gainedToday = rows[0]?.gained ?? 0;
   let delta: number;
-  if (body.won) {
+  if (body.won && TEST_BOOST) delta = TEST_WIN[d];
+  else if (body.won) {
     const scale = Math.min(1, Math.max(0.25, (1300 - p.elo) / 400 + 0.25));
     delta = Math.max(1, Math.round(WIN[d] * scale));
     delta = Math.max(0, Math.min(delta, DAILY_CAP - gainedToday));

@@ -37,9 +37,16 @@ function isoWeekKey(d: Date): string {
 }
 function weekOk(k: string): boolean { const n = Date.now(); return k === isoWeekKey(new Date(n)) || k === isoWeekKey(new Date(n - 7 * 86400000)); }
 
-/** Bestwert je Spieler, Top 50 – dazu der eigene Platz, wenn angemeldet. */
+/** Bestwert je Spieler UND Magier (wer mit 5 Magiern spielt, steht 5-mal drin), Top 100 – dazu der eigene beste Platz.
+ *  alt: nur ein Eintrag je Spieler (distinct on player_id), Top 50. Spießrutenlauf bleibt je Spieler. */
 async function board(mode: Mode, day: string, me: string | null) {
-  const rows = (await sql`
+  const perMage = mode !== "gauntlet";
+  const rows = (perMage ? await sql`
+    select b.player_id, p.name, b.score, b.wave, b.kills, b.curse, b.perk, b.created_at
+    from (select distinct on (player_id, coalesce(perk, '')) * from scores where mode = ${mode} and day = ${day}
+          order by player_id, coalesce(perk, ''), score desc, created_at asc) b
+    join players p on p.id = b.player_id
+    order by b.score desc, b.created_at asc limit 100` : await sql`
     select b.player_id, p.name, b.score, b.wave, b.kills, b.curse, b.perk, b.created_at
     from (select distinct on (player_id) * from scores where mode = ${mode} and day = ${day}
           order by player_id, score desc, created_at asc) b
@@ -50,7 +57,9 @@ async function board(mode: Mode, day: string, me: string | null) {
     const best = (await sql`select max(score) as s from scores where mode = ${mode} and day = ${day} and player_id = ${me}`) as any[];
     const s = best[0]?.s;
     if (s != null) {
-      const above = (await sql`select count(*)::int as n from (select player_id, max(score) as s from scores where mode = ${mode} and day = ${day} group by player_id) t where t.s > ${s}`) as any[];
+      const above = (perMage
+        ? await sql`select count(*)::int as n from (select player_id, coalesce(perk, '') as k, max(score) as s from scores where mode = ${mode} and day = ${day} group by player_id, coalesce(perk, '')) t where t.s > ${s}`
+        : await sql`select count(*)::int as n from (select player_id, max(score) as s from scores where mode = ${mode} and day = ${day} group by player_id) t where t.s > ${s}`) as any[];
       mine = { place: (above[0]?.n ?? 0) + 1, score: s };
     }
   }
@@ -84,14 +93,23 @@ export const POST = route(async (req: Request) => {
   const wave = int(b.wave, 1, 2000), curse = int(b.curse, 0, 20);
   if (wave == null || curse == null) return json({ error: "Werte ungültig" }, 400);
   // grobe Plausibilität: keine absurden Werte im Verhältnis zur Welle
-  const kills = int(b.kills, 0, wave * 400), gold = int(b.gold, 0, wave * 6000), bosses = int(b.bosses, 0, Math.floor(wave / 5) + 3);
-  if (kills == null || gold == null || bosses == null) return json({ error: "Werte unplausibel" }, 400);
+  // alt: kills ≤ Welle×400, Glimmer ≤ Welle×6000, Bosse ≤ Welle/5+3 – lange Endlos-Runs (Zinsen, Gold-Türme, Mehrfach-Bosse) fielen da raus
+  const kills = int(b.kills, 0, wave * 5000), gold = int(b.gold, 0, Math.min(2e9, wave * 500000)), bosses = int(b.bosses, 0, wave * 3 + 10);
+  if (kills == null || gold == null || bosses == null) return json({ error: `Werte unplausibel (kills ${b.kills}, gold ${b.gold}, bosses ${b.bosses}, wave ${wave})` }, 400);
   // höchstens eine Runde je 30 Sekunden
-  const last = (await sql`select created_at from scores where player_id = ${me} order by created_at desc limit 1`) as any[];
+  const last = (await sql`select created_at from scores where player_id = ${me} and mode = ${mode} order by created_at desc limit 1`) as any[];   // je Modus (alt: über alle Modi)
   if (last[0] && Date.now() - new Date(last[0].created_at).getTime() < 30000) return json({ error: "zu schnell" }, 429);
-  const sc = score(wave, kills, gold, bosses, curse);
+  const sc = Math.min(2_000_000_000, score(wave, kills, gold, bosses, curse));   // integer-Spalte nicht überlaufen lassen
   await sql`insert into scores (player_id, mode, day, score, wave, kills, gold, bosses, curse, seed, perk, version)
             values (${me}, ${mode}, ${day}, ${sc}, ${wave}, ${kills}, ${gold}, ${bosses}, ${curse}, ${str(b.seed, 24)}, ${str(b.perk, 24)}, ${str(b.version, 16)})`;
+  // Platz und Bestwert für genau diesen Magier (Bestenliste führt je Spieler und Magier)
+  const perk = str(b.perk, 24);
+  if (mode !== "gauntlet") {
+    const bp = (await sql`select max(score) as s from scores where mode = ${mode} and day = ${day} and player_id = ${me} and coalesce(perk, '') = ${perk}`) as any[];
+    const best = bp[0]?.s ?? sc;
+    const above = (await sql`select count(*)::int as n from (select player_id, coalesce(perk, '') as k, max(score) as s from scores where mode = ${mode} and day = ${day} group by player_id, coalesce(perk, '')) t where t.s > ${best}`) as any[];
+    return json({ score: sc, place: (above[0]?.n ?? 0) + 1, best });
+  }
   const bd = await board(mode, day, me);
   return json({ score: sc, place: bd.mePlace, best: bd.meScore });
 });
