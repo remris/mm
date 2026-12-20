@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MODES = ["endless", "daily", "weekly", "gauntlet"] as const;   // weekly: Wochen-Endlos · gauntlet: Spießrutenlauf (wave = Siege)
+const MODES = ["endless", "daily", "weekly", "gauntlet", "hexfestung"] as const;   // hexfestung: Mini-Karte, endlos   // weekly: Wochen-Endlos · gauntlet: Spießrutenlauf (wave = Siege)
 type Mode = typeof MODES[number];
 
 /** Punkte wie im Spiel (Meta.Score): Welle×150 + Welle²×5 + Kills×3 + Glimmer + Bosse×500, mal Fluch-Faktor. */
@@ -72,7 +72,7 @@ async function board(mode: Mode, day: string, me: string | null) {
   };
 }
 
-/** GET /api/scores?mode=endless|daily&day=tag-JJJJMMTT */
+/** GET /api/scores?mode=endless|daily|hexfestung&day=tag-JJJJMMTT */
 export const GET = route(async (req: Request) => {
   const u = new URL(req.url);
   const mode = (MODES as readonly string[]).includes(u.searchParams.get("mode") ?? "") ? (u.searchParams.get("mode") as Mode) : "endless";
