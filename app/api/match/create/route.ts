@@ -12,9 +12,11 @@ export const POST = route(async (req: Request) => {
   const guest = typeof body.opponentId === "string" ? body.opponentId : "";
   if (!guest || guest === host) return json({ error: "opponentId fehlt" }, 400);
   if (!(await getPlayer(guest))) return json({ error: "Gegner unbekannt" }, 404);
-  // Höchstens ein offenes Duell zwischen denselben beiden zur gleichen Zeit
-  const open = (await sql`select id from matches where status = 'open' and host_id = ${host} and guest_id = ${guest} and created_at > now() - interval '2 hours'`) as { id: string }[];
-  if (open.length > 0) return json({ matchId: open[0].id });
+  // Jedes Duell bekommt eine eigene ID. Vorher wurde ein noch offenes Duell derselben beiden wiederverwendet –
+  // dann zählte eine alte Meldung aus dem vorigen Spiel für das neue (falscher Sieger in der Wertung).
+  // Ältere offene Duelle der beiden ohne jede Meldung verfallen; solche mit einer Meldung werten wie bisher nach Frist.
+  await sql`update matches set status = 'void', resolved_at = now() where status = 'open' and report_host is null and report_guest is null
+    and ((host_id = ${host} and guest_id = ${guest}) or (host_id = ${guest} and guest_id = ${host}))`;
   const id = randomUUID();
   await sql`insert into matches (id, host_id, guest_id) values (${id}, ${host}, ${guest})`;
   return json({ matchId: id });
