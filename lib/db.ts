@@ -45,6 +45,11 @@ const SCHEMA = [
     data text not null, created_at timestamptz not null default now())`,
   `create index if not exists ghosts_pick_idx on ghosts (round, rating, created_at desc)`,
   // Wertung aus KI-Duellen: Tagesgrenze je Spieler
+  // Feedback aus dem Spiel (F9): Text, Spielstand, verkleinertes Bildschirmfoto (JPG als Base64)
+  `create table if not exists feedback (
+    id bigserial primary key, player_id text not null references players(id), text text not null, state text, mode text,
+    wave integer not null default 0, version text, image text, created_at timestamptz not null default now())`,
+  `create index if not exists feedback_time_idx on feedback (created_at desc)`,
   `create table if not exists ai_elo (
     player_id text not null references players(id), day text not null, gained integer not null default 0,
     primary key (player_id, day))`,
