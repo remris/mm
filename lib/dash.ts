@@ -31,3 +31,27 @@ export async function feedbackRows(limit: number): Promise<FbRow[]> {
     from feedback f join players p on p.id = f.player_id
     order by f.created_at desc limit ${limit}`) as FbRow[];
 }
+
+/** Dauer lesbar: „3 h 05 min“, „12 min“, „40 s“. */
+export function fmtDur(sec: number): string {
+  sec = Math.round(Number(sec) || 0);
+  if (sec < 60) return `${sec} s`;
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h > 0 ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
+}
+
+/** Spielzeit-Kennzahlen für die Übersicht (Berliner Datum). */
+export async function playStats() {
+  try {
+    const r = (await sql`
+      select
+        coalesce(sum(seconds) filter (where day = (now() at time zone 'Europe/Berlin')::date::text), 0)::int as today,
+        coalesce(sum(seconds) filter (where day >= ((now() at time zone 'Europe/Berlin')::date - 6)::text), 0)::int as week,
+        coalesce(sum(seconds), 0)::int as total,
+        coalesce(sum(sessions), 0)::int as sessions,
+        count(distinct player_id) filter (where day = (now() at time zone 'Europe/Berlin')::date::text)::int as players_today
+      from playtime`) as { today: number; week: number; total: number; sessions: number; players_today: number }[];
+    const x = r[0];
+    return { ...x, avgSession: x.sessions > 0 ? x.total / x.sessions : 0 };
+  } catch { return { today: 0, week: 0, total: 0, sessions: 0, players_today: 0, avgSession: 0 }; }
+}

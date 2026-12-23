@@ -50,6 +50,16 @@ const SCHEMA = [
     id bigserial primary key, player_id text not null references players(id), text text not null, state text, mode text,
     wave integer not null default 0, version text, image text, created_at timestamptz not null default now())`,
   `create index if not exists feedback_time_idx on feedback (created_at desc)`,
+  // Spielzeit (Meldung aus dem Spiel alle 5 Minuten): je Spieler und Tag (Berliner Datum), dazu je Modus
+  `create table if not exists playtime (
+    player_id text not null references players(id), day text not null, seconds integer not null default 0,
+    run_seconds integer not null default 0, menu_seconds integer not null default 0, sessions integer not null default 0,
+    version text, updated_at timestamptz not null default now(), primary key (player_id, day))`,
+  `create table if not exists playtime_modes (
+    player_id text not null references players(id), day text not null, mode text not null, seconds integer not null default 0,
+    primary key (player_id, day, mode))`,
+  `create index if not exists playtime_day_idx on playtime (day)`,
+  `alter table players add column if not exists last_ping timestamptz`,
   `create table if not exists ai_elo (
     player_id text not null references players(id), day text not null, gained integer not null default 0,
     primary key (player_id, day))`,

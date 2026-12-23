@@ -24,7 +24,12 @@ tr:last-child td { border-bottom: 0; }
 .fb p { white-space: pre-wrap; margin: 6px 0 10px; font-size: 16px; color: #fff; }
 .tag { display: inline-block; background: #2f2740; border-radius: 4px; padding: 1px 8px; margin-right: 6px; font-size: 12px; color: #cbbfdc; }
 details summary { cursor: pointer; color: #a89cb8; font-size: 13px; } pre { white-space: pre-wrap; font-size: 12px; background: #17141f; padding: 10px; border-radius: 6px; max-height: 320px; overflow: auto; }
-.links li { margin: 4px 0; } code { color: #cbbfdc; }
+.links li { margin: 4px 0; }
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 180px; background: #221d2c; border: 1px solid #3a3146; border-radius: 8px; padding: 12px 12px 0; }
+.bars .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; position: relative; }
+.bars .run { background: #f2c55c; border-radius: 3px 3px 0 0; } .bars .menu { background: #6f5a9a; }
+.bars .lbl { font-size: 10px; color: #a89cb8; text-align: center; height: 18px; line-height: 18px; }
+.hbar { height: 10px; background: #f2c55c; border-radius: 3px; } code { color: #cbbfdc; }
 @media (max-width: 760px) { .fb { grid-template-columns: 1fr; } }
 `;
 
@@ -35,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header>
           <b>Mages &amp; Mortar</b>
-          <nav><a href="/">Übersicht</a><a href="/feedback">Feedback</a><a href="/bestenliste">Bestenlisten</a></nav>
+          <nav><a href="/">Übersicht</a><a href="/feedback">Feedback</a><a href="/spielzeit">Spielzeit</a><a href="/bestenliste">Bestenlisten</a></nav>
         </header>
         <main>{children}</main>
       </body>

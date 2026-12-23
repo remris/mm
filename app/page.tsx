@@ -1,12 +1,12 @@
 import { sql } from "@/lib/db";
 import { rank } from "@/lib/elo";
-import { stats, feedbackRows, feedbackKeyOk, fmtTime } from "@/lib/dash";
+import { stats, feedbackRows, feedbackKeyOk, fmtTime, playStats, fmtDur } from "@/lib/dash";
 
 export const dynamic = "force-dynamic";
 
 /** Übersicht: Kennzahlen, neuestes Feedback, Top-Spieler und alle Schnittstellen auf einen Blick. */
 export default async function Home() {
-  const s = await stats();
+  const s = await stats(); const pt = await playStats();
   const fbOpen = feedbackKeyOk(undefined);
   const fb = fbOpen ? await feedbackRows(4).catch(() => []) : [];
   const elo = (await sql`select name, elo, games, wins from players where elo is not null and games > 0 order by elo desc limit 10`.catch(() => [])) as { name: string; elo: number; games: number; wins: number }[];
@@ -22,6 +22,14 @@ export default async function Home() {
         <div className="card stat"><b>{s.duels}</b><span>gewertete Duelle</span></div>
         <div className="card stat"><b>{s.scores}</b><span>gemeldete Runden</span></div>
         <div className="card stat"><b>{s.feedback}</b><span>Feedback-Einträge</span></div>
+      </div>
+
+      <h2>Spielzeit <a className="muted" href="/spielzeit">· Details</a></h2>
+      <div className="grid">
+        <div className="card stat"><b>{fmtDur(pt.today)}</b><span>heute · {pt.players_today} Spieler</span></div>
+        <div className="card stat"><b>{fmtDur(pt.week)}</b><span>letzte 7 Tage</span></div>
+        <div className="card stat"><b>{fmtDur(pt.total)}</b><span>insgesamt</span></div>
+        <div className="card stat"><b>{fmtDur(pt.avgSession)}</b><span>Ø Sitzung ({pt.sessions} Sitzungen)</span></div>
       </div>
 
       <h2>Neuestes Feedback {fbOpen && <a className="muted" href="/feedback">· alle ansehen</a>}</h2>
@@ -51,11 +59,13 @@ export default async function Home() {
       <div className="card">
         <ul className="links">
           <li><a href="/feedback">/feedback</a> – Feedback mit Bildschirmfotos und Spielstand</li>
+          <li><a href="/spielzeit">/spielzeit</a> – Spielzeit je Tag, Spieler und Modus</li>
           <li><a href="/bestenliste">/bestenliste</a> – alle Bestenlisten als Tabellen</li>
           <li><a href="/api/leaderboard">/api/leaderboard</a> – Duell-Wertung (JSON, Top 100)</li>
           <li><a href="/api/scores?mode=endless">/api/scores?mode=endless</a> – Endlos-Bestenliste (JSON); weitere Modi: <a href="/api/scores?mode=hexfestung">hexfestung</a>, <a href="/api/scores?mode=gauntlet">gauntlet</a>, daily/weekly mit <code>&amp;day=…</code></li>
+          <li><a href="/api/playtime">/api/playtime</a> – Spielzeit (JSON)</li>
           <li><a href="/api/feedback">/api/feedback</a> – Feedback (JSON), Bild: <code>/api/feedback?img=&lt;id&gt;</code></li>
-          <li className="muted">Nur für das Spiel (mit Anmeldung): /api/auth/steam, /api/auth/dev, /api/me, /api/match/create, /api/match/report, /api/match/ai, /api/ghost</li>
+          <li className="muted">Nur für das Spiel (mit Anmeldung): /api/auth/steam, /api/auth/dev, /api/me, /api/match/create, /api/match/report, /api/match/ai, /api/ghost, POST /api/playtime</li>
         </ul>
       </div>
     </>
