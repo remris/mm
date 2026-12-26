@@ -59,6 +59,7 @@ export default async function Home() {
       <div className="card">
         <ul className="links">
           <li><a href="/feedback">/feedback</a> – Feedback mit Bildschirmfotos und Spielstand</li>
+          <li><a href="/laeufe">/laeufe</a> – alle Läufe mit Karten, Türmen und Verlauf je Welle; als JSON: <a href="/api/runs">/api/runs</a>, einzeln <code>/api/runs?id=…</code></li>
           <li><a href="/spielzeit">/spielzeit</a> – Spielzeit je Tag, Spieler und Modus</li>
           <li><a href="/bestenliste">/bestenliste</a> – alle Bestenlisten als Tabellen</li>
           <li><a href="/api/leaderboard">/api/leaderboard</a> – Duell-Wertung (JSON, Top 100)</li>

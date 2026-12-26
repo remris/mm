@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header>
           <b>Mages &amp; Mortar</b>
-          <nav><a href="/">Übersicht</a><a href="/feedback">Feedback</a><a href="/spielzeit">Spielzeit</a><a href="/bestenliste">Bestenlisten</a></nav>
+          <nav><a href="/">Übersicht</a><a href="/feedback">Feedback</a><a href="/laeufe">Läufe</a><a href="/spielzeit">Spielzeit</a><a href="/bestenliste">Bestenlisten</a></nav>
         </header>
         <main>{children}</main>
       </body>

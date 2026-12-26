@@ -60,6 +60,18 @@ const SCHEMA = [
     primary key (player_id, day, mode))`,
   `create index if not exists playtime_day_idx on playtime (day)`,
   `alter table players add column if not exists last_ping timestamptz`,
+  // Lauf-Daten (RunLog im Spiel): je Lauf ein Eintrag, dazu alle 5 Minuten ein Block mit Ereignissen
+  `create table if not exists runs (
+    id text primary key, player_id text not null references players(id), mode text not null, status text not null default 'laeuft',
+    wave integer not null default 0, kills integer not null default 0, gold integer not null default 0, bosses integer not null default 0,
+    lives integer not null default 0, curse integer not null default 0, perk text, seconds integer not null default 0, version text,
+    start jsonb, last_seq integer not null default 0,
+    created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
+  `create table if not exists run_events (
+    run_id text not null references runs(id) on delete cascade, seq integer not null, data jsonb not null,
+    created_at timestamptz not null default now(), primary key (run_id, seq))`,
+  `create index if not exists runs_time_idx on runs (created_at desc)`,
+  `create index if not exists runs_mode_idx on runs (mode, created_at desc)`,
   `create table if not exists ai_elo (
     player_id text not null references players(id), day text not null, gained integer not null default 0,
     primary key (player_id, day))`,

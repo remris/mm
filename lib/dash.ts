@@ -55,3 +55,15 @@ export async function playStats() {
     return { ...x, avgSession: x.sessions > 0 ? x.total / x.sessions : 0 };
   } catch { return { today: 0, week: 0, total: 0, sessions: 0, players_today: 0, avgSession: 0 }; }
 }
+
+/** Anzeigenamen der Spielmodi. */
+export const MODE_NAMES: Record<string, string> = {
+  endlos: "Endlos", kampagne: "Kampagne", duell: "Duell", hexfestung: "Hexfestung", daily: "Tägliche Herausforderung",
+  weekly: "Wochen-Endlos", gauntlet: "Spießrutenlauf", expedition: "Expedition", tutorial: "Tutorial",
+};
+
+/** Status eines Laufs als Text; ein laufender Lauf ohne Meldung seit 15 Minuten gilt als offen geblieben. */
+export function runStatus(status: string, updated: string | Date): string {
+  if (status !== "laeuft") return status;
+  return Date.now() - new Date(updated).getTime() > 15 * 60_000 ? "ohne Ende" : "läuft gerade";
+}

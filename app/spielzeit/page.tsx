@@ -1,12 +1,7 @@
 import { sql } from "@/lib/db";
-import { fmtDur, fmtTime, playStats } from "@/lib/dash";
+import { fmtDur, fmtTime, playStats, MODE_NAMES } from "@/lib/dash";
 
 export const dynamic = "force-dynamic";
-
-const MODE_NAMES: Record<string, string> = {
-  endlos: "Endlos", kampagne: "Kampagne", duell: "Duell", hexfestung: "Hexfestung", daily: "Tägliche Herausforderung",
-  weekly: "Wochen-Endlos", gauntlet: "Spießrutenlauf", expedition: "Expedition", tutorial: "Tutorial",
-};
 
 /** Spielzeit: letzte 30 Tage als Balken (Lauf/Menü), Aufteilung nach Modus und je Spieler. */
 export default async function Spielzeit() {
