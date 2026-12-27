@@ -27,7 +27,20 @@ export const POST = route(async (req: Request) => {
   return json({ ok: true, id: rows[0]?.id });
 });
 
-/** Feedback lesen.  Liste: /api/feedback    Bild: /api/feedback?img=<id>
+/** Als erledigt markieren oder wieder öffnen: { id, done }. Gleicher Zugriff wie beim Lesen (FEEDBACK_KEY, falls gesetzt). */
+export const PATCH = route(async (req: Request) => {
+  const key = process.env.FEEDBACK_KEY;
+  if (key && new URL(req.url).searchParams.get("key") !== key) return json({ error: "kein Zugriff" }, 403);
+  const b = (await req.json().catch(() => null)) as { id?: unknown; done?: unknown } | null;
+  const id = Number(b?.id);
+  if (!b || !Number.isSafeInteger(id) || id <= 0 || typeof b.done !== "boolean") return json({ error: "ungültige Anfrage" }, 400);
+  const rows = (b.done
+    ? await sql`update feedback set done_at = coalesce(done_at, now()) where id = ${id} returning id`
+    : await sql`update feedback set done_at = null where id = ${id} returning id`) as { id: number }[];
+  return rows.length ? json({ ok: true, id, done: b.done }) : json({ error: "nicht gefunden" }, 404);
+});
+
+/** Feedback lesen.  Liste: /api/feedback (nur offene: ?open=1)    Bild: /api/feedback?img=<id>
  *  Offen lesbar. Wird in Vercel FEEDBACK_KEY gesetzt, braucht es zusätzlich ?key=… */
 export const GET = route(async (req: Request) => {
   const u = new URL(req.url);
@@ -40,8 +53,9 @@ export const GET = route(async (req: Request) => {
     return new Response(Buffer.from(r[0].image, "base64"), { headers: { "content-type": "image/jpeg" } });
   }
   const rows = await sql`
-    select f.id, f.created_at, p.name, f.mode, f.wave, f.version, f.text, f.state, (f.image is not null) as has_image
+    select f.id, f.created_at, p.name, f.mode, f.wave, f.version, f.text, f.state, (f.image is not null) as has_image, f.done_at
     from feedback f join players p on p.id = f.player_id
+    where ${u.searchParams.get("open") !== "1"} or f.done_at is null
     order by f.created_at desc limit 200`;
   return json({ rows });
 });

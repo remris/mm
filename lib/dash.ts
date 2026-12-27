@@ -18,18 +18,26 @@ export async function stats() {
     n(sql`select count(*)::int as n from players`),
     n(sql`select count(*)::int as n from matches where status = 'done'`),
     n(sql`select count(*)::int as n from scores`),
-    n(sql`select count(*)::int as n from feedback`),
+    n(sql`select count(*)::int as n from feedback where done_at is null`),
     n(sql`select count(distinct player_id)::int as n from scores where created_at > now() - interval '1 day'`),
   ]);
   return { players, duels, scores, feedback, today };
 }
 
-export type FbRow = { id: number; created_at: string; name: string; mode: string | null; wave: number; version: string | null; text: string; state: string | null; has_image: boolean };
-export async function feedbackRows(limit: number): Promise<FbRow[]> {
+export type FbRow = { id: number; created_at: string; name: string; mode: string | null; wave: number; version: string | null; text: string; state: string | null; has_image: boolean; done_at: string | null };
+export type FbFilter = "offen" | "erledigt" | "alle";
+export async function feedbackRows(limit: number, filter: FbFilter = "alle"): Promise<FbRow[]> {
   return (await sql`
-    select f.id, f.created_at, p.name, f.mode, f.wave, f.version, f.text, f.state, (f.image is not null) as has_image
+    select f.id, f.created_at, p.name, f.mode, f.wave, f.version, f.text, f.state, (f.image is not null) as has_image, f.done_at
     from feedback f join players p on p.id = f.player_id
+    where ${filter} = 'alle' or (f.done_at is null) = (${filter} = 'offen')
     order by f.created_at desc limit ${limit}`) as FbRow[];
+}
+
+/** Anzahl offener und erledigter Einträge. */
+export async function feedbackCounts(): Promise<{ open: number; done: number }> {
+  const r = (await sql`select count(*) filter (where done_at is null)::int as open, count(done_at)::int as done from feedback`) as { open: number; done: number }[];
+  return r[0] ?? { open: 0, done: 0 };
 }
 
 /** Dauer lesbar: „3 h 05 min“, „12 min“, „40 s“. */

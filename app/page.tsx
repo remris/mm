@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const s = await stats(); const pt = await playStats();
   const fbOpen = feedbackKeyOk(undefined);
-  const fb = fbOpen ? await feedbackRows(4).catch(() => []) : [];
+  const fb = fbOpen ? await feedbackRows(4, "offen").catch(() => []) : [];
   const elo = (await sql`select name, elo, games, wins from players where elo is not null and games > 0 order by elo desc limit 10`.catch(() => [])) as { name: string; elo: number; games: number; wins: number }[];
   const endless = (await sql`
     select p.name, max(s.score) as score, max(s.wave) as wave from scores s join players p on p.id = s.player_id
@@ -21,7 +21,7 @@ export default async function Home() {
         <div className="card stat"><b>{s.today}</b><span>aktiv in 24 h (Runden gemeldet)</span></div>
         <div className="card stat"><b>{s.duels}</b><span>gewertete Duelle</span></div>
         <div className="card stat"><b>{s.scores}</b><span>gemeldete Runden</span></div>
-        <div className="card stat"><b>{s.feedback}</b><span>Feedback-Einträge</span></div>
+        <div className="card stat"><b>{s.feedback}</b><span>offenes Feedback</span></div>
       </div>
 
       <h2>Spielzeit <a className="muted" href="/spielzeit">· Details</a></h2>
@@ -32,9 +32,9 @@ export default async function Home() {
         <div className="card stat"><b>{fmtDur(pt.avgSession)}</b><span>Ø Sitzung ({pt.sessions} Sitzungen)</span></div>
       </div>
 
-      <h2>Neuestes Feedback {fbOpen && <a className="muted" href="/feedback">· alle ansehen</a>}</h2>
+      <h2>Offenes Feedback {fbOpen && <a className="muted" href="/feedback">· alle ansehen</a>}</h2>
       {!fbOpen ? <p className="muted">Geschützt – <a href="/feedback">Feedback-Seite</a> mit <code>?key=…</code> öffnen.</p>
-        : fb.length === 0 ? <p className="muted">Noch kein Feedback.</p>
+        : fb.length === 0 ? <p className="muted">Nichts offen.</p>
         : <div className="grid">{fb.map(f => (
             <a key={f.id} className="card" href={`/feedback#f${f.id}`}>
               {f.has_image && <img src={`/api/feedback?img=${f.id}`} alt="" style={{ width: "100%", borderRadius: 6, marginBottom: 8 }} />}
@@ -58,14 +58,14 @@ export default async function Home() {
       <h2>Links</h2>
       <div className="card">
         <ul className="links">
-          <li><a href="/feedback">/feedback</a> – Feedback mit Bildschirmfotos und Spielstand</li>
+          <li><a href="/feedback">/feedback</a> – Feedback mit Bildschirmfotos und Spielstand, als erledigt markierbar</li>
           <li><a href="/laeufe">/laeufe</a> – alle Läufe mit Karten, Türmen und Verlauf je Welle; als JSON: <a href="/api/runs">/api/runs</a>, einzeln <code>/api/runs?id=…</code></li>
           <li><a href="/spielzeit">/spielzeit</a> – Spielzeit je Tag, Spieler und Modus</li>
           <li><a href="/bestenliste">/bestenliste</a> – alle Bestenlisten als Tabellen</li>
           <li><a href="/api/leaderboard">/api/leaderboard</a> – Duell-Wertung (JSON, Top 100)</li>
           <li><a href="/api/scores?mode=endless">/api/scores?mode=endless</a> – Endlos-Bestenliste (JSON); weitere Modi: <a href="/api/scores?mode=hexfestung">hexfestung</a>, <a href="/api/scores?mode=gauntlet">gauntlet</a>, daily/weekly mit <code>&amp;day=…</code></li>
           <li><a href="/api/playtime">/api/playtime</a> – Spielzeit (JSON)</li>
-          <li><a href="/api/feedback">/api/feedback</a> – Feedback (JSON), Bild: <code>/api/feedback?img=&lt;id&gt;</code></li>
+          <li><a href="/api/feedback">/api/feedback</a> – Feedback (JSON), nur offene: <a href="/api/feedback?open=1">?open=1</a>, Bild: <code>/api/feedback?img=&lt;id&gt;</code></li>
           <li className="muted">Nur für das Spiel (mit Anmeldung): /api/auth/steam, /api/auth/dev, /api/me, /api/match/create, /api/match/report, /api/match/ai, /api/ghost, POST /api/playtime</li>
         </ul>
       </div>

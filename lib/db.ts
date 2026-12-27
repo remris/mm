@@ -50,6 +50,8 @@ const SCHEMA = [
     id bigserial primary key, player_id text not null references players(id), text text not null, state text, mode text,
     wave integer not null default 0, version text, image text, created_at timestamptz not null default now())`,
   `create index if not exists feedback_time_idx on feedback (created_at desc)`,
+  // Zeitpunkt, zu dem das Feedback im Dashboard als erledigt markiert wurde (leer = offen)
+  `alter table feedback add column if not exists done_at timestamptz`,
   // Spielzeit (Meldung aus dem Spiel alle 5 Minuten): je Spieler und Tag (Berliner Datum), dazu je Modus
   `create table if not exists playtime (
     player_id text not null references players(id), day text not null, seconds integer not null default 0,

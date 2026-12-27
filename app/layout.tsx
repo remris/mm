@@ -24,6 +24,11 @@ tr:last-child td { border-bottom: 0; }
 .fb p { white-space: pre-wrap; margin: 6px 0 10px; font-size: 16px; color: #fff; }
 .tag { display: inline-block; background: #2f2740; border-radius: 4px; padding: 1px 8px; margin-right: 6px; font-size: 12px; color: #cbbfdc; }
 details summary { cursor: pointer; color: #a89cb8; font-size: 13px; } pre { white-space: pre-wrap; font-size: 12px; background: #17141f; padding: 10px; border-radius: 6px; max-height: 320px; overflow: auto; }
+.tabs { display: flex; gap: 8px; margin: 0 0 16px; } .tabs a { background: #221d2c; border: 1px solid #3a3146; border-radius: 6px; padding: 5px 12px; color: #cbbfdc; }
+.tabs a.on { border-color: #f2c55c; color: #f2c55c; }
+.btn { font: inherit; font-size: 13px; cursor: pointer; background: #2f2740; color: #cbbfdc; border: 1px solid #4a3f5c; border-radius: 6px; padding: 5px 12px; } .btn:hover { border-color: #f2c55c; }
+.btn.ok { background: #24402c; border-color: #3f7a4f; color: #bfe8c8; } .btn:disabled { opacity: .5; cursor: default; }
+.err { color: #ff9080; font-size: 13px; } .fb.done { opacity: .65; } .tag.green { background: #24402c; color: #bfe8c8; } .fb .act { margin-top: 10px; }
 .links li { margin: 4px 0; }
 .bars { display: flex; align-items: flex-end; gap: 4px; height: 180px; background: #221d2c; border: 1px solid #3a3146; border-radius: 8px; padding: 12px 12px 0; }
 .bars .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; position: relative; }
