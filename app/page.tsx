@@ -49,7 +49,7 @@ export default async function Home() {
             <tbody>{elo.map((r, i) => <tr key={i}><td>{i + 1}</td><td>{r.name}</td><td>{r.elo}</td><td>{rank(r.elo)}</td><td>{r.wins}/{r.games}</td></tr>)}</tbody></table>
         </div>
         <div>
-          <h2>Endlos (Top 10)</h2>
+          <h2>Expedition (Top 10)</h2>
           <table><thead><tr><th>#</th><th>Spieler</th><th>Punkte</th><th>Welle</th></tr></thead>
             <tbody>{endless.map((r, i) => <tr key={i}><td>{i + 1}</td><td>{r.name}</td><td>{Number(r.score).toLocaleString("de-DE")}</td><td>{r.wave}</td></tr>)}</tbody></table>
         </div>
@@ -63,7 +63,7 @@ export default async function Home() {
           <li><a href="/spielzeit">/spielzeit</a> – Spielzeit je Tag, Spieler und Modus</li>
           <li><a href="/bestenliste">/bestenliste</a> – alle Bestenlisten als Tabellen</li>
           <li><a href="/api/leaderboard">/api/leaderboard</a> – Duell-Wertung (JSON, Top 100)</li>
-          <li><a href="/api/scores?mode=endless">/api/scores?mode=endless</a> – Endlos-Bestenliste (JSON); weitere Modi: <a href="/api/scores?mode=hexfestung">hexfestung</a>, <a href="/api/scores?mode=gauntlet">gauntlet</a>, daily/weekly mit <code>&amp;day=…</code></li>
+          <li><a href="/api/scores?mode=endless">/api/scores?mode=endless</a> – Expeditions-Bestenliste (JSON); weitere Modi: <a href="/api/scores?mode=hexfestung">hexfestung</a>, <a href="/api/scores?mode=gauntlet">gauntlet</a>, daily/weekly mit <code>&amp;day=…</code></li>
           <li><a href="/api/playtime">/api/playtime</a> – Spielzeit (JSON)</li>
           <li><a href="/api/feedback">/api/feedback</a> – Feedback (JSON), nur offene: <a href="/api/feedback?open=1">?open=1</a>, Bild: <code>/api/feedback?img=&lt;id&gt;</code></li>
           <li className="muted">Nur für das Spiel (mit Anmeldung): /api/auth/steam, /api/auth/dev, /api/me, /api/match/create, /api/match/report, /api/match/ai, /api/ghost, POST /api/playtime</li>

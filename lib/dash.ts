@@ -66,8 +66,8 @@ export async function playStats() {
 
 /** Anzeigenamen der Spielmodi. */
 export const MODE_NAMES: Record<string, string> = {
-  endlos: "Endlos", kampagne: "Kampagne", duell: "Duell", hexfestung: "Hexfestung", daily: "Tägliche Herausforderung",
-  weekly: "Wochen-Endlos", gauntlet: "Spießrutenlauf", expedition: "Expedition", tutorial: "Tutorial",
+  endlos: "Expedition", endless: "Expedition", kampagne: "Kampagne", duell: "Duell", hexfestung: "Hexfestung", daily: "Tägliche Herausforderung",
+  weekly: "Wochen-Expedition", gauntlet: "Spießrutenlauf", expedition: "Future (alte Expedition)", tutorial: "Tutorial",
 };
 
 /** Status eines Laufs als Text; ein laufender Lauf ohne Meldung seit 15 Minuten gilt als offen geblieben. */

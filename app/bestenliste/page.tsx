@@ -4,7 +4,7 @@ import { fmtTime } from "@/lib/dash";
 
 export const dynamic = "force-dynamic";
 
-const MODES: [string, string][] = [["endless", "Endlos"], ["hexfestung", "Hexfestung"], ["gauntlet", "Spießrutenlauf"], ["daily", "Tägliche Herausforderung (heute)"], ["weekly", "Wochen-Endlos (diese Woche)"]];
+const MODES: [string, string][] = [["endless", "Expedition"], ["hexfestung", "Hexfestung"], ["gauntlet", "Spießrutenlauf"], ["daily", "Tägliche Herausforderung (heute)"], ["weekly", "Wochen-Expedition (diese Woche)"]];
 
 /** Alle Bestenlisten als Tabellen: Duell-Elo und der Bestwert je Spieler in jedem Modus. */
 export default async function Bestenliste() {

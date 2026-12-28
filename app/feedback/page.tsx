@@ -1,4 +1,4 @@
-import { feedbackRows, feedbackCounts, feedbackKeyOk, keyQuery, fmtTime, type FbFilter } from "@/lib/dash";
+import { feedbackRows, feedbackCounts, feedbackKeyOk, keyQuery, fmtTime, MODE_NAMES, type FbFilter } from "@/lib/dash";
 import DoneButton from "./DoneButton";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
             <div>
               <span className="tag">#{f.id}</span>
               <span className="tag">{f.name}</span>
-              {f.mode && <span className="tag">{f.mode}{f.wave ? ` · Welle ${f.wave}` : ""}</span>}
+              {f.mode && <span className="tag">{MODE_NAMES[f.mode] ?? f.mode}{f.wave ? ` · Welle ${f.wave}` : ""}</span>}
               {f.version && <span className="tag">v{f.version}</span>}
               {f.done_at && <span className="tag green">erledigt {fmtTime(f.done_at)}</span>}
               <span className="muted">{fmtTime(f.created_at)}</span>
